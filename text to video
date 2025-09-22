@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veo3-Style Text-to-Video Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        
+        .logo-icon {
+            font-size: 36px;
+            color: #6c5ce7;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(to right, #6c5ce7, #00cec9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .tagline {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-section {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .output-section {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #00cec9;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 10px;
+            padding: 15px;
+            color: white;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #00cec9;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #6c5ce7;
+            border-radius: 8px;
+            color: white;
+        }
+        
+        select:focus, input[type="range"]:focus {
+            outline: none;
+            border-color: #00cec9;
+        }
+        
+        .generate-btn {
+            background: linear-gradient(to right, #6c5ce7, #00cec9);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(108, 92, 231, 0.4);
+        }
+        
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .video-container {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .video-placeholder {
+            text-align: center;
+            padding: 30px;
+            opacity: 0.7;
+        }
+        
+        .video-placeholder i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #6c5ce7;
+        }
+        
+        .progress-container {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(to right, #6c5ce7, #00cec9);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+        
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        .status.success {
+            background: rgba(46, 204, 113, 0.2);
+            border: 1px solid #2ecc71;
+        }
+        
+        .status.error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+        }
+        
+        .download-btn {
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            border: 2px solid #6c5ce7;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .download-btn:hover {
+            background: rgba(108, 92, 231, 0.2);
+        }
+        
+        .video-preview {
+            width: 100%;
+            display: none;
+            border-radius: 10px;
+        }
+        
+        .video-info {
+            margin-top: 15px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            opacity: 0.7;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-film logo-icon"></i>
+                <h1>Veo3 Text-to-Video</h1>
+            </div>
+            <p class="tagline">Transform your ideas into stunning videos with AI</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Describe Your Video</h2>
+                <textarea id="prompt-input" placeholder="Example: A cinematic shot of a astronaut riding a horse on Mars, with dramatic lighting and photorealistic details"></textarea>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="style-select">Video Style</label>
+                        <select id="style-select">
+                            <option value="cinematic">Cinematic</option>
+                            <option value="realistic">Photorealistic</option>
+                            <option value="animated">Animated</option>
+                            <option value="artistic">Artistic</option>
+                            <option value="retro">Retro/Vintage</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="duration-select">Duration</label>
+                        <select id="duration-select">
+                            <option value="5">5 seconds</option>
+                            <option value="10">10 seconds</option>
+                            <option value="15">15 seconds</option>
+                            <option value="30">30 seconds</option>
+                            <option value="60">60 seconds</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="resolution-select">Resolution</label>
+                        <select id="resolution-select">
+                            <option value="720p">720p HD</option>
+                            <option value="1080p">1080p Full HD</option>
+                            <option value="4k">4K Ultra HD</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="aspect-ratio">Aspect Ratio</label>
+                        <select id="aspect-ratio">
+                            <option value="16:9">16:9 (Widescreen)</option>
+                            <option value="9:16">9:16 (Vertical)</option>
+                            <option value="1:1">1:1 (Square)</option>
+                            <option value="21:9">21:9 (Cinematic)</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button id="generate-btn" class="generate-btn">
+                    <i class="fas fa-magic"></i> Generate Video
+                </button>
+                
+                <div class="progress-container" id="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                
+                <div class="status" id="status-message"></div>
+            </div>
+            
+            <div class="output-section">
+                <h2>Generated Video</h2>
+                <div class="video-container">
+                    <div class="video-placeholder" id="video-placeholder">
+                        <i class="fas fa-video"></i>
+                        <p>Your video will appear here</p>
+                    </div>
+                    <video class="video-preview" id="video-preview" controls></video>
+                </div>
+                
+                <div class="video-info" id="video-info"></div>
+                
+                <button class="download-btn" id="download-btn">
+                    <i class="fas fa-download"></i> Download Video
+                </button>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Veo3-Style Text-to-Video Generator | AI-Powered Video Creation</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const promptInput = document.getElementById('prompt-input');
+            const generateBtn = document.getElementById('generate-btn');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            const statusMessage = document.getElementById('status-message');
+            const videoPlaceholder = document.getElementById('video-placeholder');
+            const videoPreview = document.getElementById('video-preview');
+            const downloadBtn = document.getElementById('download-btn');
+            const videoInfo = document.getElementById('video-info');
+            
+            // Video samples for demonstration
+            const videoSamples = [
+                'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+                'https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+                'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+            ];
+            
+            // Generate video button click handler
+            generateBtn.addEventListener('click', function() {
+                const prompt = promptInput.value.trim();
+                
+                if (!prompt) {
+                    showStatus('Please enter a video description', 'error');
+                    return;
+                }
+                
+                // Get selected options
+                const style = document.getElementById('style-select').value;
+                const duration = document.getElementById('duration-select').value;
+                const resolution = document.getElementById('resolution-select').value;
+                const aspectRatio = document.getElementById('aspect-ratio').value;
+                
+                // Disable button and show progress
+                generateBtn.disabled = true;
+                progressContainer.style.display = 'block';
+                statusMessage.style.display = 'none';
+                videoPlaceholder.style.display = 'none';
+                videoPreview.style.display = 'none';
+                downloadBtn.style.display = 'none';
+                
+                // Simulate video generation
+                simulateVideoGeneration(prompt, style, duration, resolution, aspectRatio);
+            });
+            
+            // Download button click handler
+            downloadBtn.addEventListener('click', function() {
+                // In a real app, this would download the actual video file
+                alert('In a real application, this would download the generated video file.');
+            });
+            
+            // Function to simulate video generation
+            function simulateVideoGeneration(prompt, style, duration, resolution, aspectRatio) {
+                let progress = 0;
+                const interval = setInterval(() => {
+                    progress += Math.random() * 10;
+                    if (progress > 90) progress = 90;
+                    
+                    progressBar.style.width = `${progress}%`;
+                    
+                    if (progress === 90) {
+                        clearInterval(interval);
+                        
+                        // Simulate processing completion after a delay
+                        setTimeout(() => {
+                            generationComplete(prompt, style, duration, resolution, aspectRatio);
+                        }, 1500);
+                    }
+                }, 300);
+            }
+            
+            // Function called when generation is "complete"
+            function generationComplete(prompt, style, duration, resolution, aspectRatio) {
+                progressBar.style.width = '100%';
+                
+                // Show success message
+                showStatus('Video generated successfully!', 'success');
+                
+                // Select a random sample video for demonstration
+                const randomVideo = videoSamples[Math.floor(Math.random() * videoSamples.length)];
+                
+                // Display the video
+                videoPreview.src = randomVideo;
+                videoPreview.style.display = 'block';
+                downloadBtn.style.display = 'block';
+                
+                // Show video info
+                videoInfo.textContent = `Style: ${style} | Duration: ${duration}s | Resolution: ${resolution} | Aspect Ratio: ${aspectRatio}`;
+                videoInfo.style.display = 'block';
+                
+                // Reset generate button
+                generateBtn.disabled = false;
+            }
+            
+            // Function to show status messages
+            function showStatus(message, type) {
+                statusMessage.textContent = message;
+                statusMessage.className = `status ${type}`;
+                statusMessage.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
